@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agenda Partagé - Réservation de créneaux</title>
+  <title>Calendrier Partagé - Réservation (30 min à 4 h)</title>
   <style>
     :root {
       --primary: #2563eb;
-      --bg: #f8fafc;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1e293b;
+      --text: #0f172a;
+      --muted: #64748b;
       --free-bg: #dcfce7;
       --free-text: #166534;
       --booked-bg: #fee2e2;
@@ -24,10 +26,7 @@
       padding: 20px;
     }
 
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1050px; margin: 0 auto; }
 
     header {
       background: var(--card);
@@ -42,167 +41,292 @@
       gap: 15px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.4rem;
-    }
+    h1 { margin: 0; font-size: 1.4rem; }
 
-    .user-box {
+    .controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    input[type="text"] {
+    input[type="text"], select {
       padding: 8px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      background: white;
     }
 
-    .grid {
+    .main-layout {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 15px;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
     }
 
-    .day-column {
+    @media (max-width: 800px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
       background: var(--card);
-      padding: 15px;
+      padding: 20px;
       border-radius: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
 
-    .day-title {
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .cal-header button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
       font-weight: bold;
+    }
+
+    .cal-header button:hover { background: var(--primary-hover); }
+    .cal-title { font-size: 1.2rem; font-weight: bold; text-transform: capitalize; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
       text-align: center;
+    }
+
+    .day-name { font-weight: bold; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
+
+    .day-cell {
+      padding: 12px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid #e2e8f0;
+      transition: all 0.15s;
+    }
+
+    .day-cell:hover:not(.empty) { border-color: var(--primary); background: #eff6ff; }
+    .day-cell.empty { border: none; cursor: default; }
+    .day-cell.selected { background: var(--primary); color: white; font-weight: bold; border-color: var(--primary); }
+
+    .badge { display: block; font-size: 0.7rem; margin-top: 4px; color: var(--muted); }
+    .day-cell.selected .badge { color: #dbeafe; }
+
+    .slots-title {
+      margin-top: 0;
       padding-bottom: 10px;
-      margin-bottom: 10px;
       border-bottom: 2px solid #e2e8f0;
+      font-size: 1.1rem;
+      text-transform: capitalize;
+    }
+
+    .slots-container {
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
 
     .slot {
-      padding: 12px;
-      margin-bottom: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
       border-radius: 8px;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
-      text-align: center;
-      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      transition: transform 0.1s;
     }
 
-    .slot:hover {
-      transform: translateY(-2px);
-    }
-
-    .slot.free {
-      background-color: var(--free-bg);
-      color: var(--free-text);
-      border: 1px solid #86efac;
-    }
-
-    .slot.booked {
-      background-color: var(--booked-bg);
-      color: var(--booked-text);
-      border: 1px solid #fca5a5;
-    }
-
-    .slot strong {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 1rem;
-    }
+    .slot:hover { transform: translateX(3px); }
+    .slot.free { background: var(--free-bg); color: var(--free-text); border: 1px solid #86efac; }
+    .slot.booked { background: var(--booked-bg); color: var(--booked-text); border: 1px solid #fca5a5; }
   </style>
 </head>
 <body>
 
 <div class="container">
   <header>
-    <h1>📅 Agenda Partagé</h1>
-    <div class="user-box">
-      <label for="username">Votre nom :</label>
-      <input type="text" id="username" placeholder="Ex: Camille">
+    <h1>🗓️ Calendrier Partagé</h1>
+    <div class="controls">
+      <div>
+        <label for="username">Votre nom :</label>
+        <input type="text" id="username" placeholder="Ex: Camille">
+      </div>
+      <div>
+        <label for="duration">Durée :</label>
+        <select id="duration">
+          <option value="1">30 min</option>
+          <option value="2" selected>1 heure</option>
+          <option value="3">1 h 30</option>
+          <option value="4">2 heures</option>
+          <option value="5">2 h 30</option>
+          <option value="6">3 heures</option>
+          <option value="7">3 h 30</option>
+          <option value="8">4 heures</option>
+        </select>
+      </div>
     </div>
   </header>
 
-  <div class="grid" id="calendar-grid"></div>
+  <div class="main-layout">
+    <div class="card">
+      <div class="cal-header">
+        <button id="prev-month">&lt; Préc.</button>
+        <div class="cal-title" id="month-year"></div>
+        <button id="next-month">Suiv. &gt;</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="slots-title" id="selected-date-title">Sélectionnez une date</h2>
+      <div class="slots-container" id="slots-list"></div>
+    </div>
+  </div>
 </div>
 
 <script>
-  const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-  const hours = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
+  // Génération automatique des créneaux toutes les 30 minutes (de 08:00 à 19:30)
+  const slots30Min = [];
+  for (let h = 8; h < 20; h++) {
+    const hh = String(h).padStart(2, '0');
+    slots30Min.push(`${hh}:00`, `${hh}:30`);
+  }
 
-  // Récupération des réservations enregistrées localement
-  let bookings = JSON.parse(localStorage.getItem('shared_agenda_bookings')) || {};
+  const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  let currentDate = new Date();
+  let selectedDateStr = formatDateKey(currentDate);
+  let bookings = JSON.parse(localStorage.getItem('shared_cal_30m_bookings')) || {};
 
-  const grid = document.getElementById('calendar-grid');
   const usernameInput = document.getElementById('username');
+  const durationSelect = document.getElementById('duration');
 
-  // Sauvegarder le nom saisi pour plus de confort
-  usernameInput.value = localStorage.getItem('shared_agenda_user') || '';
-  usernameInput.addEventListener('input', (e) => {
-    localStorage.setItem('shared_agenda_user', e.target.value);
-  });
+  usernameInput.value = localStorage.getItem('shared_cal_30m_user') || '';
+  usernameInput.addEventListener('input', e => localStorage.setItem('shared_cal_30m_user', e.target.value));
+
+  function formatDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function saveBookings() {
+    localStorage.setItem('shared_cal_30m_bookings', JSON.stringify(bookings));
+  }
 
   function renderCalendar() {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+
+    const monthName = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(currentDate);
+    document.getElementById('month-year').textContent = monthName;
+
+    const grid = document.getElementById('cal-grid');
     grid.innerHTML = '';
 
-    days.forEach(day => {
-      const col = document.createElement('div');
-      col.className = 'day-column';
+    dayNames.forEach(d => {
+      const div = document.createElement('div');
+      div.className = 'day-name';
+      div.textContent = d;
+      grid.appendChild(div);
+    });
 
-      const title = document.createElement('div');
-      title.className = 'day-title';
-      title.textContent = day;
-      col.appendChild(title);
+    const firstDay = new Date(year, month, 1).getDay();
+    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-      hours.forEach(hour => {
-        const slotId = `${day}-${hour}`;
-        const bookedBy = bookings[slotId];
+    for (let i = 0; i < startOffset; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day-cell empty';
+      grid.appendChild(empty);
+    }
 
-        const slotDiv = document.createElement('div');
-        slotDiv.className = `slot ${bookedBy ? 'booked' : 'free'}`;
-        slotDiv.innerHTML = `
-          <strong>${hour}</strong>
-          <span>${bookedBy ? 'Réservé : ' + bookedBy : 'Disponible'}</span>
-        `;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateObj = new Date(year, month, day);
+      const dateKey = formatDateKey(dateObj);
+      const dayBookings = bookings[dateKey] ? Object.keys(bookings[dateKey]).length : 0;
 
-        slotDiv.onclick = () => handleSlotClick(slotId, bookedBy);
-        col.appendChild(slotDiv);
-      });
+      const cell = document.createElement('div');
+      cell.className = `day-cell ${dateKey === selectedDateStr ? 'selected' : ''}`;
+      cell.innerHTML = `
+        <div>${day}</div>
+        <span class="badge">${dayBookings > 0 ? dayBookings + ' créneau(x)' : 'Libre'}</span>
+      `;
 
-      grid.appendChild(col);
+      cell.onclick = () => {
+        selectedDateStr = dateKey;
+        renderCalendar();
+        renderSlots();
+      };
+
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderSlots() {
+    const [y, m, d] = selectedDateStr.split('-');
+    const dateObj = new Date(y, m - 1, d);
+    const formattedTitle = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateObj);
+    document.getElementById('selected-date-title').textContent = formattedTitle;
+
+    const list = document.getElementById('slots-list');
+    list.innerHTML = '';
+
+    const dayData = bookings[selectedDateStr] || {};
+
+    slots30Min.forEach((hour, index) => {
+      const bookingInfo = dayData[hour];
+      const slot = document.createElement('div');
+      slot.className = `slot ${bookingInfo ? 'booked' : 'free'}`;
+      slot.innerHTML = `
+        <strong>${hour}</strong>
+        <span>${bookingInfo ? 'Réservé : ' + bookingInfo.user : 'Disponible'}</span>
+      `;
+
+      slot.onclick = () => handleSlotClick(index, bookingInfo);
+      list.appendChild(slot);
     });
   }
 
-  function handleSlotClick(slotId, bookedBy) {
-    const currentUser = usernameInput.value.trim();
-
-    if (!currentUser) {
-      alert('Veuillez entrer votre nom en haut à droite avant de réserver.');
+  function handleSlotClick(startIndex, existingBooking) {
+    const user = usernameInput.value.trim();
+    if (!user) {
+      alert('Veuillez saisir votre nom en haut avant de réserver.');
       usernameInput.focus();
       return;
     }
 
-    if (!bookedBy) {
-      // Réserver le créneau
-      bookings[slotId] = currentUser;
-    } else if (bookedBy.toLowerCase() === currentUser.toLowerCase()) {
-      // Annuler sa propre réservation
-      if (confirm('Voulez-vous annuler votre réservation sur ce créneau ?')) {
-        delete bookings[slotId];
+    if (!bookings[selectedDateStr]) bookings[selectedDateStr] = {};
+    const dayData = bookings[selectedDateStr];
+
+    // Annulation groupée si l'utilisateur clique sur sa propre réservation
+    if (existingBooking) {
+      if (existingBooking.user.toLowerCase() === user.toLowerCase()) {
+        if (confirm('Annuler l’ensemble de cette réservation ?')) {
+          const targetGroup = existingBooking.groupId;
+          Object.keys(dayData).forEach(h => {
+            if (dayData[h].groupId === targetGroup) delete dayData[h];
+          });
+          if (Object.keys(dayData).length === 0) delete bookings[selectedDateStr];
+          saveBookings();
+          renderCalendar();
+          renderSlots();
+        }
+      } else {
+        alert(`Ce créneau est déjà réservé par ${existingBooking.user}.`);
       }
-    } else {
-      alert(`Ce créneau est déjà réservé par ${bookedBy}.`);
       return;
     }
 
-    localStorage.setItem('shared_agenda_bookings', JSON.stringify(bookings));
-    renderCalendar();
-  }
-
-  renderCalendar();
-</script>
-
-</body>
-</html>
+    // Réservation de 1 à 8 blocs consécutifs de 30 minutes (max 4 heures)
+    const blocksNeeded = parseInt(durationSelect.value, 10);
+    if (startIndex + blocksNeeded > slots30Min.length) {
