@@ -3,330 +3,543 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendrier Partagé - Réservation (30 min à 4 h)</title>
+  <title>Calendrier partagé – Réservations</title>
   <style>
     :root {
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f1f5f9;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f8fafc;
       --card: #ffffff;
-      --text: #0f172a;
+      --border: #e2e8f0;
+      --text: #1e293b;
       --muted: #64748b;
-      --free-bg: #dcfce7;
-      --free-text: #166534;
-      --booked-bg: #fee2e2;
-      --booked-text: #991b1b;
     }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
-      margin: 0;
-      padding: 20px;
+      line-height: 1.5;
+      padding: 1rem;
     }
 
-    .container { max-width: 1050px; margin: 0 auto; }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
 
     header {
-      background: var(--card);
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-      margin-bottom: 20px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 15px;
-    }
-
-    h1 { margin: 0; font-size: 1.4rem; }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-    }
-
-    input[type="text"], select {
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      background: white;
-    }
-
-    .main-layout {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 800px) {
-      .main-layout { grid-template-columns: 1fr; }
-    }
-
-    .card {
+      gap: 1rem;
+      margin-bottom: 1.5rem;
       background: var(--card);
-      padding: 20px;
+      padding: 1rem 1.25rem;
       border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
-    .cal-header {
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .nav-controls {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 15px;
+      gap: 0.75rem;
     }
 
-    .cal-header button {
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .btn-nav {
+      background: var(--border);
+      color: var(--text);
+    }
+    .btn-nav:hover { background: #cbd5e1; }
+
+    .btn-primary {
       background: var(--primary);
       color: white;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: bold;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
     }
 
-    .cal-header button:hover { background: var(--primary-hover); }
-    .cal-title { font-size: 1.2rem; font-weight: bold; text-transform: capitalize; }
-
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
+    .week-label {
+      font-weight: 600;
+      min-width: 180px;
       text-align: center;
     }
 
-    .day-name { font-weight: bold; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
-
-    .day-cell {
-      padding: 12px 4px;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid #e2e8f0;
-      transition: all 0.15s;
+    .calendar-wrapper {
+      overflow-x: auto;
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
-    .day-cell:hover:not(.empty) { border-color: var(--primary); background: #eff6ff; }
-    .day-cell.empty { border: none; cursor: default; }
-    .day-cell.selected { background: var(--primary); color: white; font-weight: bold; border-color: var(--primary); }
-
-    .badge { display: block; font-size: 0.7rem; margin-top: 4px; color: var(--muted); }
-    .day-cell.selected .badge { color: #dbeafe; }
-
-    .slots-title {
-      margin-top: 0;
-      padding-bottom: 10px;
-      border-bottom: 2px solid #e2e8f0;
-      font-size: 1.1rem;
-      text-transform: capitalize;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 800px;
     }
 
-    .slots-container {
-      max-height: 520px;
-      overflow-y: auto;
-      padding-right: 4px;
+    th, td {
+      border: 1px solid var(--border);
+      text-align: center;
+      vertical-align: top;
+      padding: 0;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      padding: 0.75rem 0.5rem;
+      font-size: 0.85rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .time-col {
+      width: 70px;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 0.4rem 0.25rem !important;
     }
 
     .slot {
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      border-radius: 8px;
+      height: 36px;
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.92rem;
-      transition: transform 0.1s;
+      position: relative;
+      transition: background 0.1s;
     }
 
-    .slot:hover { transform: translateX(3px); }
-    .slot.free { background: var(--free-bg); color: var(--free-text); border: 1px solid #86efac; }
-    .slot.booked { background: var(--booked-bg); color: var(--booked-text); border: 1px solid #fca5a5; }
+    .slot:hover:not(.booked) {
+      background: #dbeafe;
+    }
+
+    .slot.booked {
+      background: #bbf7d0;
+      cursor: default;
+      font-size: 0.7rem;
+      padding: 2px 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #166534;
+      font-weight: 500;
+    }
+
+    .slot.booked:hover {
+      background: #86efac;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 400px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+      color: var(--muted);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .modal-actions button {
+      flex: 1;
+    }
+
+    .info {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+    }
+
+    .dot-free { background: #f1f5f9; border: 1px solid var(--border); }
+    .dot-booked { background: #bbf7d0; }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 1.15rem; }
+      .week-label { min-width: auto; }
+    }
   </style>
 </head>
 <body>
+  <div class="container">
+    <header>
+      <h1>📅 Calendrier partagé</h1>
+      <div class="nav-controls">
+        <button class="btn-nav" id="prevWeek">← Semaine préc.</button>
+        <span class="week-label" id="weekLabel"></span>
+        <button class="btn-nav" id="nextWeek">Semaine suiv. →</button>
+        <button class="btn-primary" id="todayBtn">Aujourd’hui</button>
+      </div>
+    </header>
 
-<div class="container">
-  <header>
-    <h1>🗓️ Calendrier Partagé</h1>
-    <div class="controls">
-      <div>
-        <label for="username">Votre nom :</label>
-        <input type="text" id="username" placeholder="Ex: Camille">
-      </div>
-      <div>
-        <label for="duration">Durée :</label>
-        <select id="duration">
-          <option value="1">30 min</option>
-          <option value="2" selected>1 heure</option>
-          <option value="3">1 h 30</option>
-          <option value="4">2 heures</option>
-          <option value="5">2 h 30</option>
-          <option value="6">3 heures</option>
-          <option value="7">3 h 30</option>
-          <option value="8">4 heures</option>
-        </select>
-      </div>
-    </div>
-  </header>
-
-  <div class="main-layout">
-    <div class="card">
-      <div class="cal-header">
-        <button id="prev-month">&lt; Préc.</button>
-        <div class="cal-title" id="month-year"></div>
-        <button id="next-month">Suiv. &gt;</button>
-      </div>
-      <div class="cal-grid" id="cal-grid"></div>
+    <div class="calendar-wrapper">
+      <table id="calendar">
+        <thead>
+          <tr>
+            <th class="time-col">Heure</th>
+            <!-- jours générés en JS -->
+          </tr>
+        </thead>
+        <tbody id="calendarBody">
+          <!-- créneaux générés en JS -->
+        </tbody>
+      </table>
     </div>
 
-    <div class="card">
-      <h2 class="slots-title" id="selected-date-title">Sélectionnez une date</h2>
-      <div class="slots-container" id="slots-list"></div>
+    <div class="legend">
+      <div class="legend-item"><span class="dot dot-free"></span> Disponible</div>
+      <div class="legend-item"><span class="dot dot-booked"></span> Réservé</div>
     </div>
   </div>
-</div>
 
-<script>
-  // Génération automatique des créneaux toutes les 30 minutes (de 08:00 à 19:30)
-  const slots30Min = [];
-  for (let h = 8; h < 20; h++) {
-    const hh = String(h).padStart(2, '0');
-    slots30Min.push(`${hh}:00`, `${hh}:30`);
-  }
+  <!-- Modal de réservation -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>Réserver un créneau</h2>
+      <div class="form-group">
+        <label>Date & heure de début</label>
+        <input type="text" id="slotInfo" readonly>
+      </div>
+      <div class="form-group">
+        <label for="userName">Votre nom</label>
+        <input type="text" id="userName" placeholder="Ex. Alice Martin" required>
+      </div>
+      <div class="form-group">
+        <label for="duration">Durée</label>
+        <select id="duration">
+          <option value="0.5">30 minutes</option>
+          <option value="1">1 heure</option>
+          <option value="1.5">1 h 30</option>
+          <option value="2">2 heures</option>
+          <option value="2.5">2 h 30</option>
+          <option value="3">3 heures</option>
+          <option value="3.5">3 h 30</option>
+          <option value="4" selected>4 heures</option>
+        </select>
+      </div>
+      <p class="info" id="conflictInfo"></p>
+      <div class="modal-actions">
+        <button class="btn-nav" id="cancelBtn">Annuler</button>
+        <button class="btn-primary" id="confirmBtn">Confirmer</button>
+      </div>
+    </div>
+  </div>
 
-  const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  let currentDate = new Date();
-  let selectedDateStr = formatDateKey(currentDate);
-  let bookings = JSON.parse(localStorage.getItem('shared_cal_30m_bookings')) || {};
+  <script>
+    // ========== Configuration ==========
+    const START_HOUR = 8;   // 8h00
+    const END_HOUR = 20;    // 20h00 (dernier créneau à 19h30)
+    const SLOT_MINUTES = 30;
 
-  const usernameInput = document.getElementById('username');
-  const durationSelect = document.getElementById('duration');
+    // ========== État ==========
+    let currentWeekStart = getMonday(new Date());
+    let bookings = JSON.parse(localStorage.getItem('sharedCalendarBookings') || '[]');
+    let selectedSlot = null; // { date: 'YYYY-MM-DD', time: 'HH:MM' }
 
-  usernameInput.value = localStorage.getItem('shared_cal_30m_user') || '';
-  usernameInput.addEventListener('input', e => localStorage.setItem('shared_cal_30m_user', e.target.value));
-
-  function formatDateKey(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
-  function saveBookings() {
-    localStorage.setItem('shared_cal_30m_bookings', JSON.stringify(bookings));
-  }
-
-  function renderCalendar() {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-
-    const monthName = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(currentDate);
-    document.getElementById('month-year').textContent = monthName;
-
-    const grid = document.getElementById('cal-grid');
-    grid.innerHTML = '';
-
-    dayNames.forEach(d => {
-      const div = document.createElement('div');
-      div.className = 'day-name';
-      div.textContent = d;
-      grid.appendChild(div);
-    });
-
-    const firstDay = new Date(year, month, 1).getDay();
-    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    for (let i = 0; i < startOffset; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'day-cell empty';
-      grid.appendChild(empty);
+    // ========== Utilitaires ==========
+    function getMonday(d) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      date.setDate(date.getDate() + diff);
+      date.setHours(0, 0, 0, 0);
+      return date;
     }
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dateObj = new Date(year, month, day);
-      const dateKey = formatDateKey(dateObj);
-      const dayBookings = bookings[dateKey] ? Object.keys(bookings[dateKey]).length : 0;
+    function formatDate(d) {
+      return d.toISOString().slice(0, 10);
+    }
 
-      const cell = document.createElement('div');
-      cell.className = `day-cell ${dateKey === selectedDateStr ? 'selected' : ''}`;
-      cell.innerHTML = `
-        <div>${day}</div>
-        <span class="badge">${dayBookings > 0 ? dayBookings + ' créneau(x)' : 'Libre'}</span>
-      `;
+    function formatDisplayDate(d) {
+      return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
 
-      cell.onclick = () => {
-        selectedDateStr = dateKey;
-        renderCalendar();
-        renderSlots();
+    function addDays(date, days) {
+      const result = new Date(date);
+      result.setDate(result.getDate() + days);
+      return result;
+    }
+
+    function timeToMinutes(time) {
+      const [h, m] = time.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    // ========== Génération des créneaux ==========
+    function getTimeSlots() {
+      const slots = [];
+      for (let h = START_HOUR; h < END_HOUR; h++) {
+        slots.push(`${String(h).padStart(2, '0')}:00`);
+        slots.push(`${String(h).padStart(2, '0')}:30`);
+      }
+      return slots;
+    }
+
+    // ========== Rendu ==========
+    function renderCalendar() {
+      const thead = document.querySelector('#calendar thead tr');
+      const tbody = document.getElementById('calendarBody');
+
+      // En-têtes des jours
+      thead.innerHTML = '<th class="time-col">Heure</th>';
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const day = addDays(currentWeekStart, i);
+        days.push(day);
+        const th = document.createElement('th');
+        th.textContent = formatDisplayDate(day);
+        thead.appendChild(th);
+      }
+
+      // Label de la semaine
+      const endOfWeek = addDays(currentWeekStart, 6);
+      document.getElementById('weekLabel').textContent =
+        `${currentWeekStart.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${endOfWeek.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+      // Corps
+      tbody.innerHTML = '';
+      const slots = getTimeSlots();
+
+      slots.forEach(time => {
+        const tr = document.createElement('tr');
+        const timeTd = document.createElement('td');
+        timeTd.className = 'time-col';
+        timeTd.textContent = time;
+        tr.appendChild(timeTd);
+
+        days.forEach(day => {
+          const dateStr = formatDate(day);
+          const td = document.createElement('td');
+          td.className = 'slot';
+          td.dataset.date = dateStr;
+          td.dataset.time = time;
+
+          const booking = findBookingAt(dateStr, time);
+          if (booking) {
+            td.classList.add('booked');
+            td.title = `${booking.name} – ${booking.duration}h (clic pour supprimer)`;
+            td.textContent = booking.name;
+            td.onclick = () => deleteBooking(booking.id);
+          } else {
+            td.onclick = () => openModal(dateStr, time);
+          }
+
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function findBookingAt(date, time) {
+      const startMin = timeToMinutes(time);
+      return bookings.find(b => {
+        if (b.date !== date) return false;
+        const bStart = timeToMinutes(b.time);
+        const bEnd = bStart + b.duration * 60;
+        return startMin >= bStart && startMin < bEnd;
+      });
+    }
+
+    // ========== Modal ==========
+    function openModal(date, time) {
+      selectedSlot = { date, time };
+      const d = new Date(date + 'T00:00:00');
+      document.getElementById('slotInfo').value =
+        `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${time}`;
+      document.getElementById('userName').value = localStorage.getItem('lastUserName') || '';
+      document.getElementById('duration').value = '1';
+      document.getElementById('conflictInfo').textContent = '';
+      document.getElementById('modal').classList.add('active');
+      document.getElementById('userName').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+      selectedSlot = null;
+    }
+
+    function checkConflict(date, startTime, durationHours) {
+      const start = timeToMinutes(startTime);
+      const end = start + durationHours * 60;
+      const lastSlot = timeToMinutes(`${END_HOUR - 1}:30`) + 30; // fin de journée
+
+      if (end > lastSlot) {
+        return 'La durée dépasse les horaires disponibles (jusqu’à 20h00).';
+      }
+
+      for (const b of bookings) {
+        if (b.date !== date) continue;
+        const bStart = timeToMinutes(b.time);
+        const bEnd = bStart + b.duration * 60;
+        if (start < bEnd && end > bStart) {
+          return `Conflit avec la réservation de ${b.name} (${b.time}).`;
+        }
+      }
+      return null;
+    }
+
+    function confirmBooking() {
+      const name = document.getElementById('userName').value.trim();
+      const duration = parseFloat(document.getElementById('duration').value);
+
+      if (!name) {
+        alert('Veuillez entrer votre nom.');
+        return;
+      }
+
+      const conflict = checkConflict(selectedSlot.date, selectedSlot.time, duration);
+      if (conflict) {
+        document.getElementById('conflictInfo').textContent = conflict;
+        document.getElementById('conflictInfo').style.color = 'var(--danger)';
+        return;
+      }
+
+      const booking = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        date: selectedSlot.date,
+        time: selectedSlot.time,
+        duration,
+        name
       };
 
-      grid.appendChild(cell);
+      bookings.push(booking);
+      localStorage.setItem('sharedCalendarBookings', JSON.stringify(bookings));
+      localStorage.setItem('lastUserName', name);
+      closeModal();
+      renderCalendar();
     }
-  }
 
-  function renderSlots() {
-    const [y, m, d] = selectedDateStr.split('-');
-    const dateObj = new Date(y, m - 1, d);
-    const formattedTitle = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(dateObj);
-    document.getElementById('selected-date-title').textContent = formattedTitle;
+    function deleteBooking(id) {
+      if (!confirm('Supprimer cette réservation ?')) return;
+      bookings = bookings.filter(b => b.id !== id);
+      localStorage.setItem('sharedCalendarBookings', JSON.stringify(bookings));
+      renderCalendar();
+    }
 
-    const list = document.getElementById('slots-list');
-    list.innerHTML = '';
+    // ========== Navigation ==========
+    document.getElementById('prevWeek').onclick = () => {
+      currentWeekStart = addDays(currentWeekStart, -7);
+      renderCalendar();
+    };
+    document.getElementById('nextWeek').onclick = () => {
+      currentWeekStart = addDays(currentWeekStart, 7);
+      renderCalendar();
+    };
+    document.getElementById('todayBtn').onclick = () => {
+      currentWeekStart = getMonday(new Date());
+      renderCalendar();
+    };
 
-    const dayData = bookings[selectedDateStr] || {};
+    document.getElementById('cancelBtn').onclick = closeModal;
+    document.getElementById('confirmBtn').onclick = confirmBooking;
 
-    slots30Min.forEach((hour, index) => {
-      const bookingInfo = dayData[hour];
-      const slot = document.createElement('div');
-      slot.className = `slot ${bookingInfo ? 'booked' : 'free'}`;
-      slot.innerHTML = `
-        <strong>${hour}</strong>
-        <span>${bookingInfo ? 'Réservé : ' + bookingInfo.user : 'Disponible'}</span>
-      `;
-
-      slot.onclick = () => handleSlotClick(index, bookingInfo);
-      list.appendChild(slot);
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal')) closeModal();
     });
-  }
 
-  function handleSlotClick(startIndex, existingBooking) {
-    const user = usernameInput.value.trim();
-    if (!user) {
-      alert('Veuillez saisir votre nom en haut avant de réserver.');
-      usernameInput.focus();
-      return;
-    }
-
-    if (!bookings[selectedDateStr]) bookings[selectedDateStr] = {};
-    const dayData = bookings[selectedDateStr];
-
-    // Annulation groupée si l'utilisateur clique sur sa propre réservation
-    if (existingBooking) {
-      if (existingBooking.user.toLowerCase() === user.toLowerCase()) {
-        if (confirm('Annuler l’ensemble de cette réservation ?')) {
-          const targetGroup = existingBooking.groupId;
-          Object.keys(dayData).forEach(h => {
-            if (dayData[h].groupId === targetGroup) delete dayData[h];
-          });
-          if (Object.keys(dayData).length === 0) delete bookings[selectedDateStr];
-          saveBookings();
-          renderCalendar();
-          renderSlots();
-        }
-      } else {
-        alert(`Ce créneau est déjà réservé par ${existingBooking.user}.`);
-      }
-      return;
-    }
-
-    // Réservation de 1 à 8 blocs consécutifs de 30 minutes (max 4 heures)
-    const blocksNeeded = parseInt(durationSelect.value, 10);
-    if (startIndex + blocksNeeded > slots30Min.length) {
+    // ========== Init ==========
+    renderCalendar();
+  </script>
+</body>
+</html>
