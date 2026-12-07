@@ -1,18 +1,208 @@
-<iframe src="https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Europe%2FParis&showPrint=0&showTz=0&showCalendars=0&src=anVzdC5iYWNrMTNAZ21haWwuY29t&color=%23039be5" style="border:solid 1px #777" width="800" height="600" frameborder="0" scrolling="no"></iframe>
-<!-- Google Calendar Appointment Scheduling begin -->
-<link href="https://calendar.google.com/calendar/scheduling-button-script.css" rel="stylesheet">
-<script src="https://calendar.google.com/calendar/scheduling-button-script.js" async></script>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agenda Partagé - Réservation de créneaux</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --free-bg: #dcfce7;
+      --free-text: #166534;
+      --booked-bg: #fee2e2;
+      --booked-text: #991b1b;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px;
+    }
+
+    .day-column {
+      background: var(--card);
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .day-title {
+      font-weight: bold;
+      text-align: center;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .slot {
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .slot:hover {
+      transform: translateY(-2px);
+    }
+
+    .slot.free {
+      background-color: var(--free-bg);
+      color: var(--free-text);
+      border: 1px solid #86efac;
+    }
+
+    .slot.booked {
+      background-color: var(--booked-bg);
+      color: var(--booked-text);
+      border: 1px solid #fca5a5;
+    }
+
+    .slot strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>📅 Agenda Partagé</h1>
+    <div class="user-box">
+      <label for="username">Votre nom :</label>
+      <input type="text" id="username" placeholder="Ex: Camille">
+    </div>
+  </header>
+
+  <div class="grid" id="calendar-grid"></div>
+</div>
+
 <script>
-(function() {
-  var target = document.currentScript;
-  window.addEventListener('load', function() {
-    calendar.schedulingButton.load({
-      url: 'https://calendar.google.com/calendar/appointments/schedules/AcZssZ2LaJCfFxqoggFprh3HGjhVjmTiwxO-beB5JoQJEHJvS_y6ytq4jtQTLloDIvhhtZyZNgSRadae?gv=true',
-      color: '#039BE5',
-      label: 'Réserver un rendez-vous',
-      target,
-    });
+  const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+  const hours = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
+
+  // Récupération des réservations enregistrées localement
+  let bookings = JSON.parse(localStorage.getItem('shared_agenda_bookings')) || {};
+
+  const grid = document.getElementById('calendar-grid');
+  const usernameInput = document.getElementById('username');
+
+  // Sauvegarder le nom saisi pour plus de confort
+  usernameInput.value = localStorage.getItem('shared_agenda_user') || '';
+  usernameInput.addEventListener('input', (e) => {
+    localStorage.setItem('shared_agenda_user', e.target.value);
   });
-})();
+
+  function renderCalendar() {
+    grid.innerHTML = '';
+
+    days.forEach(day => {
+      const col = document.createElement('div');
+      col.className = 'day-column';
+
+      const title = document.createElement('div');
+      title.className = 'day-title';
+      title.textContent = day;
+      col.appendChild(title);
+
+      hours.forEach(hour => {
+        const slotId = `${day}-${hour}`;
+        const bookedBy = bookings[slotId];
+
+        const slotDiv = document.createElement('div');
+        slotDiv.className = `slot ${bookedBy ? 'booked' : 'free'}`;
+        slotDiv.innerHTML = `
+          <strong>${hour}</strong>
+          <span>${bookedBy ? 'Réservé : ' + bookedBy : 'Disponible'}</span>
+        `;
+
+        slotDiv.onclick = () => handleSlotClick(slotId, bookedBy);
+        col.appendChild(slotDiv);
+      });
+
+      grid.appendChild(col);
+    });
+  }
+
+  function handleSlotClick(slotId, bookedBy) {
+    const currentUser = usernameInput.value.trim();
+
+    if (!currentUser) {
+      alert('Veuillez entrer votre nom en haut à droite avant de réserver.');
+      usernameInput.focus();
+      return;
+    }
+
+    if (!bookedBy) {
+      // Réserver le créneau
+      bookings[slotId] = currentUser;
+    } else if (bookedBy.toLowerCase() === currentUser.toLowerCase()) {
+      // Annuler sa propre réservation
+      if (confirm('Voulez-vous annuler votre réservation sur ce créneau ?')) {
+        delete bookings[slotId];
+      }
+    } else {
+      alert(`Ce créneau est déjà réservé par ${bookedBy}.`);
+      return;
+    }
+
+    localStorage.setItem('shared_agenda_bookings', JSON.stringify(bookings));
+    renderCalendar();
+  }
+
+  renderCalendar();
 </script>
-<!-- end Google Calendar Appointment Scheduling -->
+
+</body>
+</html>
