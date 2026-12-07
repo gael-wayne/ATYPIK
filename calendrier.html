@@ -3,28 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendrier partagé – Réservations</title>
+  <title>Calendrier partagé – Temps réel</title>
   <style>
     :root {
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
       --success: #16a34a;
       --danger: #dc2626;
-      --bg: #f8fafc;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --border: #e2e8f0;
-      --text: #1e293b;
+      --text: #0f172a;
       --muted: #64748b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
       padding: 1rem;
+      min-height: 100vh;
     }
 
     .container {
@@ -38,36 +39,53 @@
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
       background: var(--card);
       padding: 1rem 1.25rem;
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
 
     h1 {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status.online {
+      background: #dcfce7;
+      color: #166534;
     }
 
     .nav-controls {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.6rem;
+      flex-wrap: wrap;
     }
 
     button {
       cursor: pointer;
       border: none;
       border-radius: 8px;
-      padding: 0.5rem 1rem;
-      font-size: 0.9rem;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.875rem;
       font-weight: 500;
-      transition: background 0.15s;
+      transition: all 0.15s;
     }
 
     .btn-nav {
-      background: var(--border);
+      background: #e2e8f0;
       color: var(--text);
     }
     .btn-nav:hover { background: #cbd5e1; }
@@ -82,24 +100,68 @@
       background: var(--danger);
       color: white;
     }
+    .btn-danger:hover { background: #b91c1c; }
 
     .week-label {
       font-weight: 600;
-      min-width: 180px;
+      min-width: 170px;
       text-align: center;
+      font-size: 0.95rem;
+    }
+
+    /* Zone de partage */
+    .share-bar {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      justify-content: space-between;
+    }
+
+    .share-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .share-info strong {
+      font-size: 0.95rem;
+    }
+
+    .share-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      background: white;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      border: 1px dashed #93c5fd;
+    }
+
+    .share-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .calendar-wrapper {
       overflow-x: auto;
       background: var(--card);
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 800px;
+      min-width: 820px;
     }
 
     th, td {
@@ -110,28 +172,30 @@
     }
 
     thead th {
-      background: #f1f5f9;
-      padding: 0.75rem 0.5rem;
-      font-size: 0.85rem;
+      background: #f8fafc;
+      padding: 0.7rem 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 600;
       position: sticky;
       top: 0;
       z-index: 10;
     }
 
     .time-col {
-      width: 70px;
+      width: 68px;
       background: #f8fafc;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       font-weight: 500;
-      padding: 0.4rem 0.25rem !important;
+      padding: 0.35rem 0.2rem !important;
     }
 
     .slot {
-      height: 36px;
+      height: 34px;
       cursor: pointer;
       position: relative;
-      transition: background 0.1s;
+      transition: background 0.12s;
+      font-size: 0.72rem;
     }
 
     .slot:hover:not(.booked) {
@@ -140,18 +204,26 @@
 
     .slot.booked {
       background: #bbf7d0;
-      cursor: default;
-      font-size: 0.7rem;
-      padding: 2px 4px;
+      cursor: pointer;
+      padding: 2px 3px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: #166534;
-      font-weight: 500;
+      color: #14532d;
+      font-weight: 600;
+      line-height: 1.2;
     }
 
     .slot.booked:hover {
       background: #86efac;
+    }
+
+    .slot.booked.mine {
+      background: #93c5fd;
+      color: #1e3a8a;
+    }
+    .slot.booked.mine:hover {
+      background: #60a5fa;
     }
 
     /* Modal */
@@ -159,11 +231,12 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.45);
+      background: rgba(15, 23, 42, 0.5);
       z-index: 100;
       align-items: center;
       justify-content: center;
       padding: 1rem;
+      backdrop-filter: blur(4px);
     }
 
     .modal-overlay.active {
@@ -172,16 +245,22 @@
 
     .modal {
       background: white;
-      border-radius: 14px;
+      border-radius: 16px;
       width: 100%;
-      max-width: 400px;
-      padding: 1.5rem;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      max-width: 420px;
+      padding: 1.6rem;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      animation: slideUp 0.2s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .modal h2 {
       font-size: 1.2rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.2rem;
     }
 
     .form-group {
@@ -190,47 +269,57 @@
 
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 500;
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.3rem;
       color: var(--muted);
     }
 
     input, select {
       width: 100%;
-      padding: 0.6rem 0.75rem;
+      padding: 0.65rem 0.8rem;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 1rem;
+      transition: border-color 0.15s;
     }
 
     input:focus, select:focus {
-      outline: 2px solid var(--primary);
-      border-color: transparent;
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
 
     .modal-actions {
       display: flex;
-      gap: 0.75rem;
-      margin-top: 1.5rem;
+      gap: 0.7rem;
+      margin-top: 1.4rem;
     }
 
     .modal-actions button {
       flex: 1;
+      padding: 0.7rem;
     }
 
     .info {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-top: 0.5rem;
+      margin-top: 0.4rem;
+      min-height: 1.2em;
+    }
+
+    .info.error {
+      color: var(--danger);
+      font-weight: 500;
     }
 
     .legend {
       display: flex;
-      gap: 1.5rem;
+      gap: 1.4rem;
       margin-top: 1rem;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--muted);
+      flex-wrap: wrap;
     }
 
     .legend-item {
@@ -247,49 +336,136 @@
 
     .dot-free { background: #f1f5f9; border: 1px solid var(--border); }
     .dot-booked { background: #bbf7d0; }
+    .dot-mine { background: #93c5fd; }
 
-    @media (max-width: 600px) {
+    /* Écran d'accueil / choix du calendrier */
+    #setupScreen {
+      max-width: 480px;
+      margin: 3rem auto;
+      background: white;
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    #setupScreen h1 {
+      justify-content: center;
+      margin-bottom: 0.5rem;
+    }
+
+    #setupScreen p {
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+
+    .setup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0.3rem 0;
+    }
+    .or-divider::before, .or-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    #mainApp { display: none; }
+
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
       h1 { font-size: 1.15rem; }
-      .week-label { min-width: auto; }
+      .week-label { min-width: auto; font-size: 0.85rem; }
+      .share-bar { flex-direction: column; align-items: flex-start; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <!-- Écran de choix du calendrier -->
+  <div id="setupScreen">
+    <h1>📅 Calendrier partagé</h1>
+    <p>Créez un nouveau calendrier ou rejoignez-en un existant avec un code de partage.</p>
+    
+    <div class="setup-actions">
+      <button class="btn-primary" id="createBtn" style="padding: 0.85rem;">Créer un nouveau calendrier</button>
+      
+      <div class="or-divider">ou</div>
+      
+      <div class="form-group" style="text-align: left; margin-bottom: 0;">
+        <label for="joinCode">Code de partage</label>
+        <input type="text" id="joinCode" placeholder="Ex. K7M2X9" maxlength="8" style="text-transform: uppercase; letter-spacing: 0.1em; text-align: center; font-weight: 600;">
+      </div>
+      <button class="btn-nav" id="joinBtn" style="padding: 0.85rem;">Rejoindre ce calendrier</button>
+    </div>
+  </div>
+
+  <!-- Application principale -->
+  <div id="mainApp" class="container">
     <header>
-      <h1>📅 Calendrier partagé</h1>
+      <div>
+        <h1>
+          📅 Calendrier partagé
+          <span class="status" id="connectionStatus">Connexion…</span>
+        </h1>
+      </div>
       <div class="nav-controls">
-        <button class="btn-nav" id="prevWeek">← Semaine préc.</button>
+        <button class="btn-nav" id="prevWeek">← Préc.</button>
         <span class="week-label" id="weekLabel"></span>
-        <button class="btn-nav" id="nextWeek">Semaine suiv. →</button>
+        <button class="btn-nav" id="nextWeek">Suiv. →</button>
         <button class="btn-primary" id="todayBtn">Aujourd’hui</button>
       </div>
     </header>
+
+    <div class="share-bar">
+      <div class="share-info">
+        <strong>Code de partage</strong>
+        <span class="share-code" id="displayCode">------</span>
+      </div>
+      <div class="share-actions">
+        <button class="btn-nav" id="copyCodeBtn">Copier le code</button>
+        <button class="btn-nav" id="copyLinkBtn">Copier le lien</button>
+        <button class="btn-nav" id="changeCalendarBtn">Changer de calendrier</button>
+      </div>
+    </div>
 
     <div class="calendar-wrapper">
       <table id="calendar">
         <thead>
           <tr>
             <th class="time-col">Heure</th>
-            <!-- jours générés en JS -->
           </tr>
         </thead>
-        <tbody id="calendarBody">
-          <!-- créneaux générés en JS -->
-        </tbody>
+        <tbody id="calendarBody"></tbody>
       </table>
     </div>
 
     <div class="legend">
       <div class="legend-item"><span class="dot dot-free"></span> Disponible</div>
-      <div class="legend-item"><span class="dot dot-booked"></span> Réservé</div>
+      <div class="legend-item"><span class="dot dot-booked"></span> Réservé par quelqu’un</div>
+      <div class="legend-item"><span class="dot dot-mine"></span> Ma réservation</div>
     </div>
   </div>
 
   <!-- Modal de réservation -->
   <div class="modal-overlay" id="modal">
     <div class="modal">
-      <h2>Réserver un créneau</h2>
+      <h2 id="modalTitle">Réserver un créneau</h2>
       <div class="form-group">
         <label>Date & heure de début</label>
         <input type="text" id="slotInfo" readonly>
@@ -299,16 +475,16 @@
         <input type="text" id="userName" placeholder="Ex. Alice Martin" required>
       </div>
       <div class="form-group">
-        <label for="duration">Durée</label>
+        <label for="duration">Durée (max 4 h)</label>
         <select id="duration">
           <option value="0.5">30 minutes</option>
-          <option value="1">1 heure</option>
+          <option value="1" selected>1 heure</option>
           <option value="1.5">1 h 30</option>
           <option value="2">2 heures</option>
           <option value="2.5">2 h 30</option>
           <option value="3">3 heures</option>
           <option value="3.5">3 h 30</option>
-          <option value="4" selected>4 heures</option>
+          <option value="4">4 heures</option>
         </select>
       </div>
       <p class="info" id="conflictInfo"></p>
@@ -319,16 +495,63 @@
     </div>
   </div>
 
+  <!-- Modal de suppression -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <h2>Supprimer la réservation ?</h2>
+      <p id="deleteInfo" style="margin-bottom: 1.2rem; color: var(--muted);"></p>
+      <div class="modal-actions">
+        <button class="btn-nav" id="cancelDeleteBtn">Annuler</button>
+        <button class="btn-danger" id="confirmDeleteBtn">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (compat pour simplicité) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
   <script>
-    // ========== Configuration ==========
-    const START_HOUR = 8;   // 8h00
-    const END_HOUR = 20;    // 20h00 (dernier créneau à 19h30)
+    // ============================================================
+    // 1. COLLEZ ICI VOTRE CONFIGURATION FIREBASE
+    // ============================================================
+    /*const firebaseConfig = {
+      apiKey: "VOTRE_API_KEY",
+      authDomain: "VOTRE_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://VOTRE_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "VOTRE_PROJECT_ID",
+      storageBucket: "VOTRE_PROJECT_ID.appspot.com",
+      messagingSenderId: "VOTRE_SENDER_ID",
+      appId: "VOTRE_APP_ID"
+    };*/
+    const firebaseConfig = {
+      apiKey: "AIzaSyAcoAB1q_SxbefwKq-A2CUyjSI_Hj_1mc0",
+      authDomain: "agenda-ec959.firebaseapp.com",
+      databaseURL: "https://agenda-ec959-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "agenda-ec959",
+      storageBucket: "agenda-ec959.firebasestorage.app",
+      messagingSenderId: "1092282138439",
+      appId: "1:1092282138439:web:4fea6449e5524ec054d662",
+      measurementId: "G-4L9PDG2GNJ"
+    };
+
+    // ============================================================
+
+    // Configuration du calendrier
+    const START_HOUR = 8;
+    const END_HOUR = 20;
     const SLOT_MINUTES = 30;
 
-    // ========== État ==========
+    // État
+    let db, auth;
+    let calendarId = null;
+    let bookings = {};           // { bookingId: { ... } }
     let currentWeekStart = getMonday(new Date());
-    let bookings = JSON.parse(localStorage.getItem('sharedCalendarBookings') || '[]');
-    let selectedSlot = null; // { date: 'YYYY-MM-DD', time: 'HH:MM' }
+    let selectedSlot = null;
+    let bookingToDelete = null;
+    let myName = localStorage.getItem('calendarUserName') || '';
+    let unsubscribe = null;
 
     // ========== Utilitaires ==========
     function getMonday(d) {
@@ -365,7 +588,15 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    // ========== Génération des créneaux ==========
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
     function getTimeSlots() {
       const slots = [];
       for (let h = START_HOUR; h < END_HOUR; h++) {
@@ -375,12 +606,119 @@
       return slots;
     }
 
+    // ========== Initialisation Firebase ==========
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.database();
+        auth = firebase.auth();
+        return true;
+      } catch (e) {
+        console.error(e);
+        alert('Erreur de configuration Firebase.\nVérifiez que vous avez bien collé votre firebaseConfig.');
+        return false;
+      }
+    }
+
+    // ========== Auth anonyme ==========
+    async function ensureAuth() {
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await auth.signInAnonymously();
+      return cred.user;
+    }
+
+    // ========== Gestion du calendrier ==========
+    function showSetup() {
+      document.getElementById('setupScreen').style.display = 'block';
+      document.getElementById('mainApp').style.display = 'none';
+      if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+      }
+    }
+
+    function showApp() {
+      document.getElementById('setupScreen').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'block';
+      document.getElementById('displayCode').textContent = calendarId;
+      document.getElementById('userName').value = myName;
+      renderCalendar();
+      listenToBookings();
+    }
+
+    async function createCalendar() {
+      if (!initFirebase()) return;
+      await ensureAuth();
+      calendarId = generateCode();
+      // On crée un nœud vide pour marquer l’existence
+      await db.ref(`calendars/${calendarId}/meta`).set({
+        createdAt: Date.now(),
+        createdBy: auth.currentUser.uid
+      });
+      localStorage.setItem('lastCalendarId', calendarId);
+      // Met à jour l’URL
+      const url = new URL(window.location);
+      url.searchParams.set('c', calendarId);
+      history.replaceState(null, '', url);
+      showApp();
+    }
+
+    async function joinCalendar(code) {
+      code = code.trim().toUpperCase();
+      if (!code || code.length < 4) {
+        alert('Code invalide.');
+        return;
+      }
+      if (!initFirebase()) return;
+      await ensureAuth();
+
+      // Vérifie que le calendrier existe
+      const snap = await db.ref(`calendars/${code}/meta`).once('value');
+      if (!snap.exists()) {
+        // On autorise quand même de le créer s’il n’existe pas (pratique)
+        await db.ref(`calendars/${code}/meta`).set({
+          createdAt: Date.now(),
+          createdBy: auth.currentUser.uid
+        });
+      }
+
+      calendarId = code;
+      localStorage.setItem('lastCalendarId', calendarId);
+      const url = new URL(window.location);
+      url.searchParams.set('c', calendarId);
+      history.replaceState(null, '', url);
+      showApp();
+    }
+
+    // ========== Temps réel ==========
+    function listenToBookings() {
+      if (unsubscribe) unsubscribe();
+
+      const ref = db.ref(`calendars/${calendarId}/bookings`);
+      const statusEl = document.getElementById('connectionStatus');
+
+      ref.on('value', (snapshot) => {
+        bookings = snapshot.val() || {};
+        statusEl.textContent = 'En ligne';
+        statusEl.classList.add('online');
+        renderCalendar();
+      }, (error) => {
+        console.error(error);
+        statusEl.textContent = 'Erreur';
+        statusEl.classList.remove('online');
+      });
+
+      // Pour pouvoir se désabonner proprement
+      unsubscribe = () => ref.off();
+    }
+
     // ========== Rendu ==========
     function renderCalendar() {
       const thead = document.querySelector('#calendar thead tr');
       const tbody = document.getElementById('calendarBody');
 
-      // En-têtes des jours
       thead.innerHTML = '<th class="time-col">Heure</th>';
       const days = [];
       for (let i = 0; i < 7; i++) {
@@ -391,12 +729,10 @@
         thead.appendChild(th);
       }
 
-      // Label de la semaine
       const endOfWeek = addDays(currentWeekStart, 6);
       document.getElementById('weekLabel').textContent =
         `${currentWeekStart.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} – ${endOfWeek.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
-      // Corps
       tbody.innerHTML = '';
       const slots = getTimeSlots();
 
@@ -417,9 +753,10 @@
           const booking = findBookingAt(dateStr, time);
           if (booking) {
             td.classList.add('booked');
-            td.title = `${booking.name} – ${booking.duration}h (clic pour supprimer)`;
-            td.textContent = booking.name;
-            td.onclick = () => deleteBooking(booking.id);
+            if (booking.name === myName) td.classList.add('mine');
+            td.title = `${booking.name} – ${booking.duration}h\nCliquez pour supprimer`;
+            td.innerHTML = `<div>${booking.name}</div>`;
+            td.onclick = () => openDeleteModal(booking);
           } else {
             td.onclick = () => openModal(dateStr, time);
           }
@@ -433,23 +770,28 @@
 
     function findBookingAt(date, time) {
       const startMin = timeToMinutes(time);
-      return bookings.find(b => {
-        if (b.date !== date) return false;
+      for (const id in bookings) {
+        const b = bookings[id];
+        if (b.date !== date) continue;
         const bStart = timeToMinutes(b.time);
         const bEnd = bStart + b.duration * 60;
-        return startMin >= bStart && startMin < bEnd;
-      });
+        if (startMin >= bStart && startMin < bEnd) {
+          return { id, ...b };
+        }
+      }
+      return null;
     }
 
-    // ========== Modal ==========
+    // ========== Modal réservation ==========
     function openModal(date, time) {
       selectedSlot = { date, time };
-      const d = new Date(date + 'T00:00:00');
+      const d = new Date(date + 'T12:00:00');
       document.getElementById('slotInfo').value =
         `${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${time}`;
-      document.getElementById('userName').value = localStorage.getItem('lastUserName') || '';
+      document.getElementById('userName').value = myName;
       document.getElementById('duration').value = '1';
       document.getElementById('conflictInfo').textContent = '';
+      document.getElementById('conflictInfo').className = 'info';
       document.getElementById('modal').classList.add('active');
       document.getElementById('userName').focus();
     }
@@ -459,65 +801,92 @@
       selectedSlot = null;
     }
 
-    function checkConflict(date, startTime, durationHours) {
+    function checkConflict(date, startTime, durationHours, excludeId = null) {
       const start = timeToMinutes(startTime);
       const end = start + durationHours * 60;
-      const lastSlot = timeToMinutes(`${END_HOUR - 1}:30`) + 30; // fin de journée
+      const lastSlotEnd = timeToMinutes(`${END_HOUR - 1}:30`) + 30;
 
-      if (end > lastSlot) {
-        return 'La durée dépasse les horaires disponibles (jusqu’à 20h00).';
+      if (end > lastSlotEnd) {
+        return 'La durée dépasse les horaires (jusqu’à 20h00).';
       }
 
-      for (const b of bookings) {
+      for (const id in bookings) {
+        if (id === excludeId) continue;
+        const b = bookings[id];
         if (b.date !== date) continue;
         const bStart = timeToMinutes(b.time);
         const bEnd = bStart + b.duration * 60;
         if (start < bEnd && end > bStart) {
-          return `Conflit avec la réservation de ${b.name} (${b.time}).`;
+          return `Conflit avec ${b.name} (${b.time}).`;
         }
       }
       return null;
     }
 
-    function confirmBooking() {
+    async function confirmBooking() {
       const name = document.getElementById('userName').value.trim();
       const duration = parseFloat(document.getElementById('duration').value);
 
       if (!name) {
-        alert('Veuillez entrer votre nom.');
+        document.getElementById('conflictInfo').textContent = 'Veuillez entrer votre nom.';
+        document.getElementById('conflictInfo').className = 'info error';
         return;
       }
 
       const conflict = checkConflict(selectedSlot.date, selectedSlot.time, duration);
       if (conflict) {
         document.getElementById('conflictInfo').textContent = conflict;
-        document.getElementById('conflictInfo').style.color = 'var(--danger)';
+        document.getElementById('conflictInfo').className = 'info error';
         return;
       }
 
+      myName = name;
+      localStorage.setItem('calendarUserName', name);
+
       const booking = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
         date: selectedSlot.date,
         time: selectedSlot.time,
         duration,
-        name
+        name,
+        createdAt: Date.now(),
+        createdBy: auth.currentUser.uid
       };
 
-      bookings.push(booking);
-      localStorage.setItem('sharedCalendarBookings', JSON.stringify(bookings));
-      localStorage.setItem('lastUserName', name);
-      closeModal();
-      renderCalendar();
+      try {
+        await db.ref(`calendars/${calendarId}/bookings`).push(booking);
+        closeModal();
+      } catch (e) {
+        console.error(e);
+        document.getElementById('conflictInfo').textContent = 'Erreur lors de l’enregistrement.';
+        document.getElementById('conflictInfo').className = 'info error';
+      }
     }
 
-    function deleteBooking(id) {
-      if (!confirm('Supprimer cette réservation ?')) return;
-      bookings = bookings.filter(b => b.id !== id);
-      localStorage.setItem('sharedCalendarBookings', JSON.stringify(bookings));
-      renderCalendar();
+    // ========== Suppression ==========
+    function openDeleteModal(booking) {
+      bookingToDelete = booking;
+      document.getElementById('deleteInfo').textContent =
+        `${booking.name} – ${booking.date} à ${booking.time} (${booking.duration}h)`;
+      document.getElementById('deleteModal').classList.add('active');
     }
 
-    // ========== Navigation ==========
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.remove('active');
+      bookingToDelete = null;
+    }
+
+    async function confirmDelete() {
+      if (!bookingToDelete) return;
+      try {
+        await db.ref(`calendars/${calendarId}/bookings/${bookingToDelete.id}`).remove();
+        closeDeleteModal();
+      } catch (e) {
+        console.error(e);
+        alert('Erreur lors de la suppression.');
+      }
+    }
+
+    // ========== Navigation semaine ==========
     document.getElementById('prevWeek').onclick = () => {
       currentWeekStart = addDays(currentWeekStart, -7);
       renderCalendar();
@@ -531,15 +900,82 @@
       renderCalendar();
     };
 
-    document.getElementById('cancelBtn').onclick = closeModal;
-    document.getElementById('confirmBtn').onclick = confirmBooking;
-
-    document.getElementById('modal').addEventListener('click', e => {
-      if (e.target === document.getElementById('modal')) closeModal();
+    // ========== Événements UI ==========
+    document.getElementById('createBtn').onclick = createCalendar;
+    document.getElementById('joinBtn').onclick = () => {
+      joinCalendar(document.getElementById('joinCode').value);
+    };
+    document.getElementById('joinCode').addEventListener('keydown', e => {
+      if (e.key === 'Enter') joinCalendar(document.getElementById('joinCode').value);
     });
 
-    // ========== Init ==========
-    renderCalendar();
+    document.getElementById('cancelBtn').onclick = closeModal;
+    document.getElementById('confirmBtn').onclick = confirmBooking;
+    document.getElementById('cancelDeleteBtn').onclick = closeDeleteModal;
+    document.getElementById('confirmDeleteBtn').onclick = confirmDelete;
+
+    document.getElementById('modal').addEventListener('click', e => {
+      if (e.target.id === 'modal') closeModal();
+    });
+    document.getElementById('deleteModal').addEventListener('click', e => {
+      if (e.target.id === 'deleteModal') closeDeleteModal();
+    });
+
+    document.getElementById('copyCodeBtn').onclick = () => {
+      navigator.clipboard.writeText(calendarId).then(() => {
+        const btn = document.getElementById('copyCodeBtn');
+        btn.textContent = 'Copié !';
+        setTimeout(() => btn.textContent = 'Copier le code', 1500);
+      });
+    };
+
+    document.getElementById('copyLinkBtn').onclick = () => {
+      const url = new URL(window.location);
+      url.searchParams.set('c', calendarId);
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const btn = document.getElementById('copyLinkBtn');
+        btn.textContent = 'Lien copié !';
+        setTimeout(() => btn.textContent = 'Copier le lien', 1500);
+      });
+    };
+
+    document.getElementById('changeCalendarBtn').onclick = () => {
+      if (confirm('Quitter ce calendrier ?')) {
+        localStorage.removeItem('lastCalendarId');
+        const url = new URL(window.location);
+        url.searchParams.delete('c');
+        history.replaceState(null, '', url);
+        showSetup();
+      }
+    };
+
+    // ========== Démarrage ==========
+    (function init() {
+      // Vérifie si la config a été remplacée
+      if (firebaseConfig.apiKey === 'VOTRE_API_KEY') {
+        document.getElementById('setupScreen').innerHTML = `
+          <h1>⚙️ Configuration requise</h1>
+          <p style="text-align:left; line-height:1.6;">
+            Ouvrez ce fichier HTML et remplacez le bloc <code>firebaseConfig</code> 
+            par celui de votre projet Firebase (voir les instructions).<br><br>
+            Une fois fait, rechargez la page.
+          </p>
+        `;
+        return;
+      }
+
+      // Récupère le code depuis l’URL ou le localStorage
+      const params = new URLSearchParams(window.location.search);
+      const codeFromUrl = params.get('c');
+      const lastCode = localStorage.getItem('lastCalendarId');
+
+      if (codeFromUrl) {
+        joinCalendar(codeFromUrl);
+      } else if (lastCode) {
+        // Propose de rejoindre le dernier
+        document.getElementById('joinCode').value = lastCode;
+      }
+    })();
   </script>
 </body>
 </html>
