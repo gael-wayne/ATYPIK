@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Calendrier Partagé - Réservation</title>
+  <title>Calendrier Partagé - Réservation (30 min à 4 h)</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -26,10 +26,7 @@
       padding: 20px;
     }
 
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1050px; margin: 0 auto; }
 
     header {
       background: var(--card);
@@ -46,22 +43,28 @@
 
     h1 { margin: 0; font-size: 1.4rem; }
 
-    .user-box { display: flex; align-items: center; gap: 10px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
 
-    input[type="text"] {
+    input[type="text"], select {
       padding: 8px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 1rem;
+      font-size: 0.95rem;
+      background: white;
     }
 
     .main-layout {
       display: grid;
-      grid-template-columns: 1.5fr 1fr;
+      grid-template-columns: 1.3fr 1fr;
       gap: 20px;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 800px) {
       .main-layout { grid-template-columns: 1fr; }
     }
 
@@ -72,7 +75,6 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
 
-    /* Navigation du mois */
     .cal-header {
       display: flex;
       justify-content: space-between;
@@ -91,10 +93,8 @@
     }
 
     .cal-header button:hover { background: var(--primary-hover); }
-
     .cal-title { font-size: 1.2rem; font-weight: bold; text-transform: capitalize; }
 
-    /* Grille du calendrier */
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -102,19 +102,13 @@
       text-align: center;
     }
 
-    .day-name {
-      font-weight: bold;
-      color: var(--muted);
-      font-size: 0.85rem;
-      padding-bottom: 8px;
-    }
+    .day-name { font-weight: bold; color: var(--muted); font-size: 0.85rem; padding-bottom: 8px; }
 
     .day-cell {
       padding: 12px 4px;
       border-radius: 8px;
       cursor: pointer;
       border: 1px solid #e2e8f0;
-      position: relative;
       transition: all 0.15s;
     }
 
@@ -122,34 +116,36 @@
     .day-cell.empty { border: none; cursor: default; }
     .day-cell.selected { background: var(--primary); color: white; font-weight: bold; border-color: var(--primary); }
 
-    .badge {
-      display: block;
-      font-size: 0.7rem;
-      margin-top: 4px;
-      color: var(--muted);
-    }
+    .badge { display: block; font-size: 0.7rem; margin-top: 4px; color: var(--muted); }
     .day-cell.selected .badge { color: #dbeafe; }
 
-    /* Panneau des créneaux */
     .slots-title {
       margin-top: 0;
       padding-bottom: 10px;
       border-bottom: 2px solid #e2e8f0;
       font-size: 1.1rem;
+      text-transform: capitalize;
+    }
+
+    .slots-container {
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
 
     .slot {
-      padding: 12px;
-      margin-bottom: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      font-size: 0.92rem;
       transition: transform 0.1s;
     }
 
-    .slot:hover { transform: translateY(-2px); }
+    .slot:hover { transform: translateX(3px); }
     .slot.free { background: var(--free-bg); color: var(--free-text); border: 1px solid #86efac; }
     .slot.booked { background: var(--booked-bg); color: var(--booked-text); border: 1px solid #fca5a5; }
   </style>
@@ -159,14 +155,28 @@
 <div class="container">
   <header>
     <h1>🗓️ Calendrier Partagé</h1>
-    <div class="user-box">
-      <label for="username">Votre nom :</label>
-      <input type="text" id="username" placeholder="Ex: Thomas">
+    <div class="controls">
+      <div>
+        <label for="username">Votre nom :</label>
+        <input type="text" id="username" placeholder="Ex: Camille">
+      </div>
+      <div>
+        <label for="duration">Durée :</label>
+        <select id="duration">
+          <option value="1">30 min</option>
+          <option value="2" selected>1 heure</option>
+          <option value="3">1 h 30</option>
+          <option value="4">2 heures</option>
+          <option value="5">2 h 30</option>
+          <option value="6">3 heures</option>
+          <option value="7">3 h 30</option>
+          <option value="8">4 heures</option>
+        </select>
+      </div>
     </div>
   </header>
 
   <div class="main-layout">
-    <!-- Calendrier mensuel -->
     <div class="card">
       <div class="cal-header">
         <button id="prev-month">&lt; Préc.</button>
@@ -176,31 +186,41 @@
       <div class="cal-grid" id="cal-grid"></div>
     </div>
 
-    <!-- Créneaux du jour sélectionné -->
     <div class="card">
       <h2 class="slots-title" id="selected-date-title">Sélectionnez une date</h2>
-      <div id="slots-list"></div>
+      <div class="slots-container" id="slots-list"></div>
     </div>
   </div>
 </div>
 
 <script>
-  const hours = ['09:00', '10:30', '14:00', '15:30', '17:00'];
-  const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  // Génération automatique des créneaux toutes les 30 minutes (de 08:00 à 19:30)
+  const slots30Min = [];
+  for (let h = 8; h < 20; h++) {
+    const hh = String(h).padStart(2, '0');
+    slots30Min.push(`${hh}:00`, `${hh}:30`);
+  }
 
+  const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   let currentDate = new Date();
   let selectedDateStr = formatDateKey(currentDate);
-  let bookings = JSON.parse(localStorage.getItem('cal_shared_bookings')) || {};
+  let bookings = JSON.parse(localStorage.getItem('shared_cal_30m_bookings')) || {};
 
   const usernameInput = document.getElementById('username');
-  usernameInput.value = localStorage.getItem('cal_shared_user') || '';
-  usernameInput.addEventListener('input', e => localStorage.setItem('cal_shared_user', e.target.value));
+  const durationSelect = document.getElementById('duration');
+
+  usernameInput.value = localStorage.getItem('shared_cal_30m_user') || '';
+  usernameInput.addEventListener('input', e => localStorage.setItem('shared_cal_30m_user', e.target.value));
 
   function formatDateKey(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+  }
+
+  function saveBookings() {
+    localStorage.setItem('shared_cal_30m_bookings', JSON.stringify(bookings));
   }
 
   function renderCalendar() {
@@ -221,7 +241,7 @@
     });
 
     const firstDay = new Date(year, month, 1).getDay();
-    const startOffset = firstDay === 0 ? 6 : firstDay - 1; // Lundi = 0
+    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
     for (let i = 0; i < startOffset; i++) {
@@ -239,7 +259,7 @@
       cell.className = `day-cell ${dateKey === selectedDateStr ? 'selected' : ''}`;
       cell.innerHTML = `
         <div>${day}</div>
-        <span class="badge">${dayBookings}/${hours.length} pris</span>
+        <span class="badge">${dayBookings > 0 ? dayBookings + ' créneau(x)' : 'Libre'}</span>
       `;
 
       cell.onclick = () => {
@@ -263,59 +283,50 @@
 
     const dayData = bookings[selectedDateStr] || {};
 
-    hours.forEach(hour => {
-      const bookedBy = dayData[hour];
+    slots30Min.forEach((hour, index) => {
+      const bookingInfo = dayData[hour];
       const slot = document.createElement('div');
-      slot.className = `slot ${bookedBy ? 'booked' : 'free'}`;
+      slot.className = `slot ${bookingInfo ? 'booked' : 'free'}`;
       slot.innerHTML = `
         <strong>${hour}</strong>
-        <span>${bookedBy ? 'Réservé par ' + bookedBy : 'Disponible'}</span>
+        <span>${bookingInfo ? 'Réservé : ' + bookingInfo.user : 'Disponible'}</span>
       `;
 
-      slot.onclick = () => toggleBooking(hour, bookedBy);
+      slot.onclick = () => handleSlotClick(index, bookingInfo);
       list.appendChild(slot);
     });
   }
 
-  function toggleBooking(hour, bookedBy) {
+  function handleSlotClick(startIndex, existingBooking) {
     const user = usernameInput.value.trim();
     if (!user) {
-      alert('Veuillez renseigner votre nom en haut à droite avant de réserver.');
+      alert('Veuillez saisir votre nom en haut avant de réserver.');
       usernameInput.focus();
       return;
     }
 
     if (!bookings[selectedDateStr]) bookings[selectedDateStr] = {};
+    const dayData = bookings[selectedDateStr];
 
-    if (!bookedBy) {
-      bookings[selectedDateStr][hour] = user;
-    } else if (bookedBy.toLowerCase() === user.toLowerCase()) {
-      if (confirm('Annuler votre réservation sur ce créneau ?')) {
-        delete bookings[selectedDateStr][hour];
+    // Annulation groupée si l'utilisateur clique sur sa propre réservation
+    if (existingBooking) {
+      if (existingBooking.user.toLowerCase() === user.toLowerCase()) {
+        if (confirm('Annuler l’ensemble de cette réservation ?')) {
+          const targetGroup = existingBooking.groupId;
+          Object.keys(dayData).forEach(h => {
+            if (dayData[h].groupId === targetGroup) delete dayData[h];
+          });
+          if (Object.keys(dayData).length === 0) delete bookings[selectedDateStr];
+          saveBookings();
+          renderCalendar();
+          renderSlots();
+        }
+      } else {
+        alert(`Ce créneau est déjà réservé par ${existingBooking.user}.`);
       }
-    } else {
-      alert(`Créneau déjà réservé par ${bookedBy}.`);
       return;
     }
 
-    localStorage.setItem('cal_shared_bookings', JSON.stringify(bookings));
-    renderCalendar();
-    renderSlots();
-  }
-
-  document.getElementById('prev-month').onclick = () => {
-    currentDate.setMonth(currentDate.getMonth() - 1);
-    renderCalendar();
-  };
-
-  document.getElementById('next-month').onclick = () => {
-    currentDate.setMonth(currentDate.getMonth() + 1);
-    renderCalendar();
-  };
-
-  renderCalendar();
-  renderSlots();
-</script>
-
-</body>
-</html>
+    // Réservation de 1 à 8 blocs consécutifs de 30 minutes (max 4 heures)
+    const blocksNeeded = parseInt(durationSelect.value, 10);
+    if (startIndex + blocksNeeded > slots30Min.length) {
