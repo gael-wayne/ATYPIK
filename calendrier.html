@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Calendrier partagé – Temps réel</title>
-  <link rel="stylesheet" href="style-light.css">
   <style>
     :root {
       --primary: #2563eb;
@@ -75,7 +74,7 @@
       flex-wrap: wrap;
     }
 
-    button {
+    button, .button {
       cursor: pointer;
       border: none;
       border-radius: 8px;
@@ -83,13 +82,15 @@
       font-size: 0.875rem;
       font-weight: 500;
       transition: all 0.15s;
+      text-decoration: none;
+      display: inline-block;
     }
 
-    .btn-nav {
+    .btn-nav, .button {
       background: #e2e8f0;
       color: var(--text);
     }
-    .btn-nav:hover { background: #cbd5e1; }
+    .btn-nav:hover, .button:hover { background: #cbd5e1; }
 
     .btn-primary {
       background: var(--primary);
@@ -110,7 +111,6 @@
       font-size: 0.95rem;
     }
 
-    /* Zone de partage */
     .share-bar {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
@@ -227,7 +227,6 @@
       background: #60a5fa;
     }
 
-    /* Modal */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -339,7 +338,6 @@
     .dot-booked { background: #bbf7d0; }
     .dot-mine { background: #93c5fd; }
 
-    /* Écran d'accueil / choix du calendrier */
     #setupScreen {
       max-width: 480px;
       margin: 3rem auto;
@@ -384,10 +382,11 @@
 
     #mainApp { display: none; }
 
-    .loading {
-      text-align: center;
-      padding: 3rem;
+    .whatsapp-note {
+      font-size: 0.8rem;
       color: var(--muted);
+      margin-top: 0.8rem;
+      text-align: center;
     }
 
     @media (max-width: 640px) {
@@ -426,7 +425,7 @@
         </h1>
       </div>
       <div class="nav-controls">
-        <a href="index.html" target="_top"class="button">RETOUR</a>
+        <a href="index.html" target="_top" class="button">RETOUR</a>
         <button class="btn-nav" id="prevWeek">← Préc.</button>
         <span class="week-label" id="weekLabel"></span>
         <button class="btn-nav" id="nextWeek">Suiv. →</button>
@@ -474,7 +473,7 @@
       </div>
       <div class="form-group">
         <label for="userName">Votre nom</label>
-        <input type="text" id="userName" placeholder="Ex. Alice Martin" required>
+        <input type="text" id="userName" placeholder="Ex. Alice Martin" required maxlength="40">
       </div>
       <div class="form-group">
         <label for="duration">Durée (max 4 h)</label>
@@ -494,6 +493,7 @@
         <button class="btn-nav" id="cancelBtn">Annuler</button>
         <button class="btn-primary" id="confirmBtn">Confirmer</button>
       </div>
+      <p class="whatsapp-note">Après confirmation, WhatsApp s’ouvrira avec le message prêt à envoyer dans votre groupe.</p>
     </div>
   </div>
 
@@ -509,24 +509,15 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (compat pour simplicité) -->
+  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
   <script>
     // ============================================================
-    // 1. COLLEZ ICI VOTRE CONFIGURATION FIREBASE
+    // CONFIGURATION FIREBASE
     // ============================================================
-    /*const firebaseConfig = {
-      apiKey: "VOTRE_API_KEY",
-      authDomain: "VOTRE_PROJECT_ID.firebaseapp.com",
-      databaseURL: "https://VOTRE_PROJECT_ID-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "VOTRE_PROJECT_ID",
-      storageBucket: "VOTRE_PROJECT_ID.appspot.com",
-      messagingSenderId: "VOTRE_SENDER_ID",
-      appId: "VOTRE_APP_ID"
-    };*/
     const firebaseConfig = {
       apiKey: "AIzaSyAcoAB1q_SxbefwKq-A2CUyjSI_Hj_1mc0",
       authDomain: "agenda-ec959.firebaseapp.com",
@@ -539,16 +530,15 @@
     };
 
     // ============================================================
-
     // Configuration du calendrier
+    // ============================================================
     const START_HOUR = 8;
     const END_HOUR = 20;
-    const SLOT_MINUTES = 30;
 
     // État
     let db, auth;
     let calendarId = null;
-    let bookings = {};           // { bookingId: { ... } }
+    let bookings = {};
     let currentWeekStart = getMonday(new Date());
     let selectedSlot = null;
     let bookingToDelete = null;
@@ -584,12 +574,6 @@
       return h * 60 + m;
     }
 
-    function minutesToTime(mins) {
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    }
-
     function generateCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -619,7 +603,7 @@
         return true;
       } catch (e) {
         console.error(e);
-        alert('Erreur de configuration Firebase.\nVérifiez que vous avez bien collé votre firebaseConfig.');
+        alert('Erreur de configuration Firebase.');
         return false;
       }
     }
@@ -627,8 +611,13 @@
     // ========== Auth anonyme ==========
     async function ensureAuth() {
       if (auth.currentUser) return auth.currentUser;
-      const cred = await auth.signInAnonymously();
-      return cred.user;
+      try {
+        const cred = await auth.signInAnonymously();
+        return cred.user;
+      } catch (e) {
+        console.warn('Auth anonyme échouée, on continue sans auth:', e.message);
+        return null;
+      }
     }
 
     // ========== Gestion du calendrier ==========
@@ -654,13 +643,11 @@
       if (!initFirebase()) return;
       await ensureAuth();
       calendarId = generateCode();
-      // On crée un nœud vide pour marquer l’existence
       await db.ref(`calendars/${calendarId}/meta`).set({
         createdAt: Date.now(),
-        createdBy: auth.currentUser.uid
+        createdBy: auth.currentUser ? auth.currentUser.uid : 'anonymous'
       });
       localStorage.setItem('lastCalendarId', calendarId);
-      // Met à jour l’URL
       const url = new URL(window.location);
       url.searchParams.set('c', calendarId);
       history.replaceState(null, '', url);
@@ -676,13 +663,11 @@
       if (!initFirebase()) return;
       await ensureAuth();
 
-      // Vérifie que le calendrier existe
       const snap = await db.ref(`calendars/${code}/meta`).once('value');
       if (!snap.exists()) {
-        // On autorise quand même de le créer s’il n’existe pas (pratique)
         await db.ref(`calendars/${code}/meta`).set({
           createdAt: Date.now(),
-          createdBy: auth.currentUser.uid
+          createdBy: auth.currentUser ? auth.currentUser.uid : 'anonymous'
         });
       }
 
@@ -712,7 +697,6 @@
         statusEl.classList.remove('online');
       });
 
-      // Pour pouvoir se désabonner proprement
       unsubscribe = () => ref.off();
     }
 
@@ -803,6 +787,12 @@
       selectedSlot = null;
     }
 
+    function showError(msg) {
+      const el = document.getElementById('conflictInfo');
+      el.textContent = msg;
+      el.className = 'info error';
+    }
+
     function checkConflict(date, startTime, durationHours, excludeId = null) {
       const start = timeToMinutes(startTime);
       const end = start + durationHours * 60;
@@ -825,20 +815,52 @@
       return null;
     }
 
+    // ========== Envoi WhatsApp ==========
+    function sendToWhatsApp(booking) {
+      const d = new Date(booking.date + 'T12:00:00');
+      const dateStr = d.toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const message =
+`📅 *Nouvelle réservation*
+
+👤 *${booking.name}*
+📆 ${dateStr}
+🕐 ${booking.time}
+⏱ ${booking.duration} heure${booking.duration > 1 ? 's' : ''}
+
+Code calendrier : ${calendarId}`;
+
+      const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank');
+    }
+
+    // ========== Confirmation réservation ==========
     async function confirmBooking() {
       const name = document.getElementById('userName').value.trim();
       const duration = parseFloat(document.getElementById('duration').value);
 
+      // Validation
       if (!name) {
-        document.getElementById('conflictInfo').textContent = 'Veuillez entrer votre nom.';
-        document.getElementById('conflictInfo').className = 'info error';
+        showError('Veuillez entrer votre nom.');
+        return;
+      }
+      if (name.length < 2) {
+        showError('Le nom doit contenir au moins 2 caractères.');
+        return;
+      }
+      if (name.length > 40) {
+        showError('Le nom est trop long (max 40 caractères).');
         return;
       }
 
       const conflict = checkConflict(selectedSlot.date, selectedSlot.time, duration);
       if (conflict) {
-        document.getElementById('conflictInfo').textContent = conflict;
-        document.getElementById('conflictInfo').className = 'info error';
+        showError(conflict);
         return;
       }
 
@@ -851,16 +873,19 @@
         duration,
         name,
         createdAt: Date.now(),
-        createdBy: auth.currentUser.uid
+        createdBy: auth.currentUser ? auth.currentUser.uid : 'anonymous'
       };
 
       try {
         await db.ref(`calendars/${calendarId}/bookings`).push(booking);
         closeModal();
+
+        // Ouvre WhatsApp avec le message pré-rempli
+        sendToWhatsApp(booking);
+
       } catch (e) {
         console.error(e);
-        document.getElementById('conflictInfo').textContent = 'Erreur lors de l’enregistrement.';
-        document.getElementById('conflictInfo').className = 'info error';
+        showError('Erreur lors de l’enregistrement.');
       }
     }
 
@@ -953,20 +978,6 @@
 
     // ========== Démarrage ==========
     (function init() {
-      // Vérifie si la config a été remplacée
-      if (firebaseConfig.apiKey === 'VOTRE_API_KEY') {
-        document.getElementById('setupScreen').innerHTML = `
-          <h1>⚙️ Configuration requise</h1>
-          <p style="text-align:left; line-height:1.6;">
-            Ouvrez ce fichier HTML et remplacez le bloc <code>firebaseConfig</code> 
-            par celui de votre projet Firebase (voir les instructions).<br><br>
-            Une fois fait, rechargez la page.
-          </p>
-        `;
-        return;
-      }
-
-      // Récupère le code depuis l’URL ou le localStorage
       const params = new URLSearchParams(window.location.search);
       const codeFromUrl = params.get('c');
       const lastCode = localStorage.getItem('lastCalendarId');
@@ -974,7 +985,6 @@
       if (codeFromUrl) {
         joinCalendar(codeFromUrl);
       } else if (lastCode) {
-        // Propose de rejoindre le dernier
         document.getElementById('joinCode').value = lastCode;
       }
     })();
