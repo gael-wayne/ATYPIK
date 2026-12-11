@@ -789,8 +789,13 @@
       return date;
     }
 
+    // CORRIGÉ : utilise la date LOCALE (et non toISOString() qui convertit en UTC
+    // et décalait le jour d'une journée à cause du fuseau horaire)
     function formatDate(d) {
-      return d.toISOString().slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function formatDisplayDate(d) {
@@ -1126,7 +1131,8 @@
       const lastSlotEnd = timeToMinutes(`${END_HOUR - 1}:30`) + 30;
 
       if (end > lastSlotEnd) {
-        return 'La durée dépasse les horaires (jusqu’à 20h00).';
+        // CORRIGÉ : l'heure de fin est maintenant dynamique (END_HOUR)
+        return `La durée dépasse les horaires (jusqu’à ${END_HOUR}h00).`;
       }
 
       for (const id in bookings) {
