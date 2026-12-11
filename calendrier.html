@@ -592,11 +592,10 @@
 </head>
 <body>
 
-
-    <!-- Setup -->
+  <!-- Setup -->
   <div id="setupScreen">
     <h1>📅 Calendrier partagé</h1>
-    <p>Redirection vers votre agenda.</p>
+    <p>Créez un nouveau calendrier ou rejoignez-en un existant avec un code de partage.</p>
     
     <div class="setup-actions">
       <button class="btn-primary" id="createBtn" style="padding: 0.9rem;">Créer un nouveau calendrier</button>
@@ -610,7 +609,6 @@
       <button class="btn-nav" id="joinBtn" style="padding: 0.9rem;">Rejoindre ce calendrier</button>
     </div>
   </div>
-
 
   <!-- App -->
   <div id="mainApp" class="container">
@@ -632,7 +630,17 @@
       </div>
     </header>
 
-
+    <div class="share-bar">
+      <div class="share-info">
+        <strong>Code de partage</strong>
+        <span class="share-code" id="displayCode">------</span>
+      </div>
+      <div class="share-actions">
+        <button class="btn-nav" id="copyCodeBtn">Copier code</button>
+        <button class="btn-nav" id="copyLinkBtn">Copier lien</button>
+        <button class="btn-nav" id="changeCalendarBtn">Changer</button>
+      </div>
+    </div>
 
     <!-- ===== DAY VIEW ===== -->
     <div id="dayView">
